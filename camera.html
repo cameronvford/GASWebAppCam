@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Currency Camera Companion</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181b22;
+      --surface-2: #1f242e;
+      --border: #2a2f3a;
+      --text: #eef1f6;
+      --muted: #9aa3b2;
+      --accent: #4ea8de;
+      --success: #2ec4b6;
+      --warning: #f4a261;
+      --danger: #e63946;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hidden { display: none !important; }
+
+    .app {
+      height: 100dvh;
+      max-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Header */
+    .topbar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .title-wrap {
+      min-width: 0;
+    }
+
+    .title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slot-pill {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(78, 168, 222, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(78, 168, 222, 0.35);
+    }
+
+    .subtitle {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Viewfinder Stage */
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #06080b;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video, .captured-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform-origin: center center;
+    }
+
+    .captured-canvas {
+      object-fit: contain;
+      background: #06080b;
+    }
+
+    /* Framing Guide Overlay */
+    .guide-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+    }
+
+    .guide-shape {
+      position: relative;
+      border: 2.5px dashed rgba(78, 168, 222, 0.92);
+      box-shadow: 0 0 0 9999px rgba(8, 10, 14, 0.56);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: opacity 0.2s;
+    }
+
+    .guide-shape.coin {
+      width: min(74vw, 62vh, 420px);
+      height: min(74vw, 62vh, 420px);
+      border-radius: 50%;
+    }
+
+    .guide-shape.banknote {
+      width: min(88vw, calc(60vh * 2.18), 640px);
+      aspect-ratio: 2.18 / 1;
+      border-radius: 10px;
+    }
+
+    .guide-shape.full-frame {
+      box-shadow: none;
+      border-color: rgba(154, 163, 178, 0.4);
+      border-width: 1.5px;
+    }
+
+    .ghost-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      opacity: 0.35;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Reference Thumbnail Card */
+    .ref-card {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 12;
+      width: 96px;
+      background: rgba(24, 27, 34, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .ref-card.banknote {
+      width: 128px;
+    }
+
+    .ref-card img {
+      width: 100%;
+      max-height: 82px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #0b0d11;
+    }
+
+    .ref-card-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
+
+    .ghost-slider-wrap {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 12;
+      background: rgba(24, 27, 34, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+      width: 132px;
+    }
+
+    .ghost-slider-wrap input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    /* Status / Error Overlay inside stage */
+    .stage-message {
+      position: relative;
+      z-index: 15;
+      background: rgba(24, 27, 34, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      max-width: min(90vw, 400px);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stage-message h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .stage-message p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Bottom Controls */
+    .controls {
+      flex-shrink: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .tool-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 38px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s, border-color 0.14s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #272d39;
+      border-color: #3b4252;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn.active {
+      background: rgba(78, 168, 222, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #08121a;
+      font-weight: 700;
+      padding: 9px 20px;
+      min-height: 44px;
+      font-size: 14px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #64b5e6;
+    }
+
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #06211e;
+      font-weight: 700;
+      padding: 9px 22px;
+      min-height: 44px;
+      font-size: 14px;
+    }
+
+    .btn-sm {
+      min-height: 32px;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+
+    .shutter-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: 4px solid var(--text);
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.08s;
+      position: relative;
+    }
+
+    .shutter-btn:active {
+      transform: scale(0.93);
+    }
+
+    .shutter-btn::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      border: 2px solid rgba(8, 18, 26, 0.35);
+    }
+
+    .status-toast {
+      position: fixed;
+      bottom: 132px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      background: rgba(24, 27, 34, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      color: var(--text);
+      max-width: calc(100vw - 24px);
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    @media (max-width: 520px) {
+      .ref-card { width: 78px; }
+      .ref-card.banknote { width: 106px; }
+      .btn { min-height: 40px; padding: 6px 10px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="title-wrap">
+        <h1 class="title">
+          <span>Camera Companion</span>
+          <span class="slot-pill" id="slotBadge">OBVERSE</span>
+        </h1>
+        <div class="subtitle" id="itemLabel">Align item inside the dashed guide</div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-sm hidden" id="switchCamBtn" title="Switch camera">Flip Cam</button>
+        <button type="button" class="btn btn-sm" id="galleryBtn">Gallery</button>
+        <input type="file" id="fileInput" accept="image/*" class="hidden">
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <video id="video" playsinline autoplay muted></video>
+      <canvas id="previewCanvas" class="captured-canvas hidden"></canvas>
+
+      <!-- Framing Guide Overlay -->
+      <div class="guide-layer" id="guideLayer">
+        <div class="guide-shape coin" id="guideShape">
+          <img id="ghostImg" class="ghost-img hidden" alt="Reference ghost overlay">
+        </div>
+      </div>
+
+      <!-- Corner Reference Product Example -->
+      <div class="ref-card hidden" id="refCard">
+        <img id="refThumb" alt="Catalog reference example">
+        <div class="ref-card-label">Reference</div>
+        <button type="button" class="btn btn-sm" id="toggleGhostBtn" style="min-height:26px;font-size:11px;padding:2px 6px;">Ghost</button>
+      </div>
+
+      <!-- Ghost Opacity Slider -->
+      <div class="ghost-slider-wrap hidden" id="ghostSliderWrap">
+        <label for="ghostOpacityRange">Ghost Opacity</label>
+        <input type="range" id="ghostOpacityRange" min="10" max="80" value="35">
+      </div>
+
+      <!-- Camera Permission / Fallback / Success Overlay -->
+      <div class="stage-message hidden" id="stageMessage">
+        <h2 id="stageMessageTitle">Camera Unavailable</h2>
+        <p id="stageMessageText"></p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;" id="stageMessageActions"></div>
+      </div>
+    </main>
+
+    <footer class="controls">
+      <!-- Live & Post-Snap Transform + Crop Controls -->
+      <div class="tool-row">
+        <button type="button" class="btn" id="rotateBtn" title="Rotate 90° clockwise">&#8635; Rotate 90&deg;</button>
+        <button type="button" class="btn" id="flipHBtn" title="Flip horizontally">&#8596; Flip H</button>
+        <button type="button" class="btn" id="flipVBtn" title="Flip vertically">&#8597; Flip V</button>
+        <button type="button" class="btn active" id="cropToggleBtn" title="Crop output tightly to framing guide">Crop to Guide</button>
+        <button type="button" class="btn hidden" id="resetTransformBtn">Reset</button>
+      </div>
+
+      <!-- Live Capture Actions -->
+      <div class="action-row" id="liveActions">
+        <button type="button" class="shutter-btn" id="snapBtn" aria-label="Snap Photo"></button>
+      </div>
+
+      <!-- Review Actions (Shown after Snap / Gallery pick) -->
+      <div class="action-row hidden" id="reviewActions">
+        <button type="button" class="btn" id="retakeBtn">Retake</button>
+        <button type="button" class="btn btn-success" id="usePhotoBtn">Use Photo</button>
+      </div>
+    </footer>
+  </div>
+
+  <div id="statusToast" class="status-toast hidden"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var MAX_OUTPUT_EDGE = 1600;
+      var JPEG_QUALITY = 0.88;
+      var BANKNOTE_ASPECT = 2.18;
+      var ACK_TIMEOUT_MS = 1200;
+
+      var params = new URLSearchParams(window.location.search);
+      var config = {
+        slot: (params.get('slot') || 'obverse').toLowerCase() === 'reverse' ? 'reverse' : 'obverse',
+        recordId: (params.get('recordId') || '').trim(),
+        nonce: (params.get('nonce') || '').trim(),
+        kind: (params.get('kind') || 'coin').toLowerCase() === 'banknote' ? 'banknote' : 'coin',
+        refImg: (params.get('refImg') || '').trim(),
+        origin: (params.get('origin') || '').trim(),
+        fallbackUrl: (params.get('fallbackUrl') || '').trim(),
+        label: (params.get('label') || '').trim()
+      };
+
+      var state = {
+        stream: null,
+        videoDevices: [],
+        facingMode: 'environment',
+        activeDeviceIndex: -1,
+        mode: 'live', // 'live' | 'review' | 'done'
+        rotateDeg: 0,
+        flipH: false,
+        flipV: false,
+        cropToGuide: true,
+        ghostEnabled: false,
+        rawCanvas: null,       // Uncropped, untransformed source frame
+        rawGuideFrac: null,    // Framing guide bounds mapped onto rawCanvas (0..1)
+        isFromFile: false
+      };
+
+      var els = {
+        slotBadge: document.getElementById('slotBadge'),
+        itemLabel: document.getElementById('itemLabel'),
+        switchCamBtn: document.getElementById('switchCamBtn'),
+        galleryBtn: document.getElementById('galleryBtn'),
+        fileInput: document.getElementById('fileInput'),
+        stage: document.getElementById('stage'),
+        video: document.getElementById('video'),
+        previewCanvas: document.getElementById('previewCanvas'),
+        guideLayer: document.getElementById('guideLayer'),
+        guideShape: document.getElementById('guideShape'),
+        ghostImg: document.getElementById('ghostImg'),
+        refCard: document.getElementById('refCard'),
+        refThumb: document.getElementById('refThumb'),
+        toggleGhostBtn: document.getElementById('toggleGhostBtn'),
+        ghostSliderWrap: document.getElementById('ghostSliderWrap'),
+        ghostOpacityRange: document.getElementById('ghostOpacityRange'),
+        stageMessage: document.getElementById('stageMessage'),
+        stageMessageTitle: document.getElementById('stageMessageTitle'),
+        stageMessageText: document.getElementById('stageMessageText'),
+        stageMessageActions: document.getElementById('stageMessageActions'),
+        rotateBtn: document.getElementById('rotateBtn'),
+        flipHBtn: document.getElementById('flipHBtn'),
+        flipVBtn: document.getElementById('flipVBtn'),
+        cropToggleBtn: document.getElementById('cropToggleBtn'),
+        resetTransformBtn: document.getElementById('resetTransformBtn'),
+        liveActions: document.getElementById('liveActions'),
+        reviewActions: document.getElementById('reviewActions'),
+        snapBtn: document.getElementById('snapBtn'),
+        retakeBtn: document.getElementById('retakeBtn'),
+        usePhotoBtn: document.getElementById('usePhotoBtn'),
+        statusToast: document.getElementById('statusToast')
+      };
+
+      var toastTimer = null;
+      function toast(msg, ms) {
+        els.statusToast.textContent = msg;
+        els.statusToast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          els.statusToast.classList.add('hidden');
+        }, ms || 2800);
+      }
+
+      function isAllowedTargetOrigin(origin) {
+        if (!origin) return false;
+        if (/^https:\/\/[a-z0-9.-]+\.(googleusercontent\.com|google\.com)$/i.test(origin)) {
+          return true;
+        }
+        if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+          return true;
+        }
+        return false;
+      }
+
+      function applyInitialUI() {
+        els.slotBadge.textContent = config.slot.toUpperCase();
+        if (config.label) {
+          els.itemLabel.textContent = config.label;
+        } else {
+          els.itemLabel.textContent = config.kind === 'banknote'
+            ? 'Align banknote inside the dashed rectangle'
+            : 'Center coin inside the dashed circle';
+        }
+
+        els.guideShape.classList.remove('coin', 'banknote');
+        els.guideShape.classList.add(config.kind);
+        if (config.kind === 'banknote') {
+          els.refCard.classList.add('banknote');
+        }
+
+        if (config.refImg) {
+          var safeRef = /^http:\/\//i.test(config.refImg)
+            ? config.refImg.replace(/^http:\/\//i, 'https://')
+            : config.refImg;
+          els.refThumb.src = safeRef;
+          els.ghostImg.src = safeRef;
+          els.refCard.classList.remove('hidden');
+          els.refThumb.onerror = function () {
+            els.refCard.classList.add('hidden');
+          };
+        }
+
+        updateCropButtonUI();
+        updateLiveVideoTransform();
+      }
+
+      /* --------------------------------------------------------------------
+         Camera Stream Lifecycle
+         -------------------------------------------------------------------- */
+
+      function stopStream() {
+        if (state.stream) {
+          state.stream.getTracks().forEach(function (t) { t.stop(); });
+          state.stream = null;
+        }
+      }
+
+      async function startCamera(constraintsOverride) {
+        stopStream();
+        hideStageMessage();
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showStageMessage(
+            'Camera API Not Available',
+            'Use the Gallery button to pick or take a photo, then crop, rotate, and send it back.',
+            [{ label: 'Open Gallery', primary: true, onClick: function () { els.fileInput.click(); } }]
+          );
+          return;
+        }
+
+        var primaryConstraints = constraintsOverride || {
+          video: {
+            facingMode: { ideal: state.facingMode },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          },
+          audio: false
+        };
+
+        try {
+          state.stream = await navigator.mediaDevices.getUserMedia(primaryConstraints);
+        } catch (err) {
+          try {
+            state.stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          } catch (err2) {
+            showStageMessage(
+              'Camera Permission Needed',
+              'Allow camera access in your browser settings, or pick a photo from your device Gallery.',
+              [
+                { label: 'Retry Camera', primary: false, onClick: function () { startCamera(); } },
+                { label: 'Open Gallery', primary: true, onClick: function () { els.fileInput.click(); } }
+              ]
+            );
+            return;
+          }
+        }
+
+        els.video.srcObject = state.stream;
+        try { await els.video.play(); } catch (e) {}
+
+        // Enumerate cameras to expose flip button when >1 device exists
+        try {
+          var devs = await navigator.mediaDevices.enumerateDevices();
+          state.videoDevices = devs.filter(function (d) { return d.kind === 'videoinput'; });
+          els.switchCamBtn.classList.toggle('hidden', state.videoDevices.length < 2);
+        } catch (e) {}
+      }
+
+      function showStageMessage(title, text, actions) {
+        els.stageMessageTitle.textContent = title;
+        els.stageMessageText.textContent = text;
+        els.stageMessageActions.innerHTML = '';
+        (actions || []).forEach(function (act) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn ' + (act.primary ? 'btn-primary' : '');
+          btn.textContent = act.label;
+          btn.addEventListener('click', act.onClick);
+          els.stageMessageActions.appendChild(btn);
+        });
+        els.stageMessage.classList.remove('hidden');
+      }
+
+      function hideStageMessage() {
+        els.stageMessage.classList.add('hidden');
+      }
+
+      /* --------------------------------------------------------------------
+         Transforms & Cropping Math
+         -------------------------------------------------------------------- */
+
+      function updateLiveVideoTransform() {
+        var transforms = [];
+        if (state.rotateDeg) transforms.push('rotate(' + state.rotateDeg + 'deg)');
+        var sx = state.flipH ? -1 : 1;
+        var sy = state.flipV ? -1 : 1;
+        if (sx !== 1 || sy !== 1) transforms.push('scale(' + sx + ', ' + sy + ')');
+
+        var tStr = transforms.join(' ');
+        els.video.style.transform = tStr;
+
+        var hasTransform = state.rotateDeg !== 0 || state.flipH || state.flipV;
+        els.resetTransformBtn.classList.toggle('hidden', !hasTransform);
+        els.flipHBtn.classList.toggle('active', state.flipH);
+        els.flipVBtn.classList.toggle('active', state.flipV);
+      }
+
+      function updateCropButtonUI() {
+        els.cropToggleBtn.textContent = state.cropToGuide ? 'Crop to Guide' : 'Full Frame';
+        els.cropToggleBtn.classList.toggle('active', state.cropToGuide);
+        els.guideShape.classList.toggle('full-frame', !state.cropToGuide);
+      }
+
+      function computeTransformedCanvas(sourceCanvas, rotateDeg, flipH, flipV) {
+        var sw = sourceCanvas.width;
+        var sh = sourceCanvas.height;
+        var quarter = ((rotateDeg % 360) + 360) % 360;
+        var swap = quarter === 90 || quarter === 270;
+
+        var out = document.createElement('canvas');
+        out.width = swap ? sh : sw;
+        out.height = swap ? sw : sh;
+        var ctx = out.getContext('2d');
+
+        ctx.save();
+        ctx.translate(out.width / 2, out.height / 2);
+        ctx.rotate((quarter * Math.PI) / 180);
+        ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+        ctx.drawImage(sourceCanvas, -sw / 2, -sh / 2);
+        ctx.restore();
+        return out;
+      }
+
+      function computeGuideCropRect(width, height, kind) {
+        if (kind === 'banknote') {
+          var targetW = width * 0.9;
+          var targetH = targetW / BANKNOTE_ASPECT;
+          if (targetH > height * 0.88) {
+            targetH = height * 0.88;
+            targetW = targetH * BANKNOTE_ASPECT;
+          }
+          return {
+            x: Math.round((width - targetW) / 2),
+            y: Math.round((height - targetH) / 2),
+            w: Math.round(targetW),
+            h: Math.round(targetH)
+          };
+        }
+        var size = Math.round(Math.min(width, height) * 0.88);
+        return {
+          x: Math.round((width - size) / 2),
+          y: Math.round((height - size) / 2),
+          w: size,
+          h: size
+        };
+      }
+
+      /**
+       * Maps the visible DOM framing guide rectangle into normalized [0..1]
+       * coordinates of the raw uncropped camera frame (object-fit: cover).
+       */
+      function computeVideoGuideRectInSource() {
+        var vw = els.video.videoWidth;
+        var vh = els.video.videoHeight;
+        if (!vw || !vh) return { x: 0, y: 0, w: vw || 1, h: vh || 1 };
+
+        var vRect = els.video.getBoundingClientRect();
+        var gRect = els.guideShape.getBoundingClientRect();
+
+        // When rotated/flipped, the displayed bounding rect covers the transformed frame;
+        // compute crop cleanly on the post-transformed canvas using the guide fraction relative to viewport.
+        var sRect = els.stage.getBoundingClientRect();
+        var guideW = Math.min(gRect.width, sRect.width);
+        var guideH = Math.min(gRect.height, sRect.height);
+
+        return {
+          guideRatioW: guideW / Math.max(1, sRect.width),
+          guideRatioH: guideH / Math.max(1, sRect.height),
+          viewportW: sRect.width,
+          viewportH: sRect.height
+        };
+      }
+
+      function renderFinalCanvas() {
+        if (!state.rawCanvas) return null;
+
+        var transformed = computeTransformedCanvas(
+          state.rawCanvas,
+          state.rotateDeg,
+          state.flipH,
+          state.flipV
+        );
+
+        var sx = 0;
+        var sy = 0;
+        var sw = transformed.width;
+        var sh = transformed.height;
+
+        if (state.cropToGuide) {
+          if (!state.isFromFile && state.rawGuideFrac) {
+            // Replicate object-fit: cover math on the transformed frame so crop matches the viewfinder guide
+            var vpW = state.rawGuideFrac.viewportW;
+            var vpH = state.rawGuideFrac.viewportH;
+            var scale = Math.max(vpW / transformed.width, vpH / transformed.height);
+            var visibleW = vpW / scale;
+            var visibleH = vpH / scale;
+            var cropW = visibleW * state.rawGuideFrac.guideRatioW;
+            var cropH = visibleH * state.rawGuideFrac.guideRatioH;
+
+            sw = Math.min(transformed.width, Math.max(1, Math.round(cropW)));
+            sh = Math.min(transformed.height, Math.max(1, Math.round(cropH)));
+            sx = Math.max(0, Math.round((transformed.width - sw) / 2));
+            sy = Math.max(0, Math.round((transformed.height - sh) / 2));
+          } else {
+            var rect = computeGuideCropRect(transformed.width, transformed.height, config.kind);
+            sx = rect.x;
+            sy = rect.y;
+            sw = rect.w;
+            sh = rect.h;
+          }
+        }
+
+        // Cap max output edge at MAX_OUTPUT_EDGE
+        var outW = sw;
+        var outH = sh;
+        var maxSide = Math.max(outW, outH);
+        if (maxSide > MAX_OUTPUT_EDGE) {
+          var ratio = MAX_OUTPUT_EDGE / maxSide;
+          outW = Math.round(outW * ratio);
+          outH = Math.round(outH * ratio);
+        }
+
+        var out = document.createElement('canvas');
+        out.width = outW;
+        out.height = outH;
+        var ctx = out.getContext('2d');
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, outW, outH);
+        ctx.drawImage(transformed, sx, sy, sw, sh, 0, 0, outW, outH);
+        return out;
+      }
+
+      function refreshReviewCanvas() {
+        var finalCanvas = renderFinalCanvas();
+        if (!finalCanvas) return;
+        els.previewCanvas.width = finalCanvas.width;
+        els.previewCanvas.height = finalCanvas.height;
+        var ctx = els.previewCanvas.getContext('2d');
+        ctx.clearRect(0, 0, finalCanvas.width, finalCanvas.height);
+        ctx.drawImage(finalCanvas, 0, 0);
+      }
+
+      function enterReviewMode(rawCanvas, fromFile, guideFrac) {
+        state.rawCanvas = rawCanvas;
+        state.isFromFile = Boolean(fromFile);
+        state.rawGuideFrac = guideFrac || null;
+        state.mode = 'review';
+
+        refreshReviewCanvas();
+        els.video.classList.add('hidden');
+        els.guideLayer.classList.add('hidden');
+        els.previewCanvas.classList.remove('hidden');
+        els.liveActions.classList.add('hidden');
+        els.reviewActions.classList.remove('hidden');
+        els.ghostSliderWrap.classList.add('hidden');
+        hideStageMessage();
+      }
+
+      function exitReviewMode() {
+        state.rawCanvas = null;
+        state.rawGuideFrac = null;
+        state.isFromFile = false;
+        state.mode = 'live';
+
+        els.previewCanvas.classList.add('hidden');
+        els.video.classList.remove('hidden');
+        els.guideLayer.classList.remove('hidden');
+        els.reviewActions.classList.add('hidden');
+        els.liveActions.classList.remove('hidden');
+        if (state.ghostEnabled) els.ghostSliderWrap.classList.remove('hidden');
+        if (!state.stream) startCamera();
+      }
+
+      /* --------------------------------------------------------------------
+         Snap & Gallery Capture
+         -------------------------------------------------------------------- */
+
+      function snapFromVideo() {
+        var vw = els.video.videoWidth;
+        var vh = els.video.videoHeight;
+        if (!vw || !vh) {
+          toast('Camera is still starting…');
+          return;
+        }
+        var raw = document.createElement('canvas');
+        raw.width = vw;
+        raw.height = vh;
+        raw.getContext('2d').drawImage(els.video, 0, 0, vw, vh);
+
+        var guideFrac = computeVideoGuideRectInSource();
+        enterReviewMode(raw, false, guideFrac);
+      }
+
+      function loadFromFile(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          var img = new Image();
+          img.onload = function () {
+            var raw = document.createElement('canvas');
+            raw.width = img.naturalWidth || img.width;
+            raw.height = img.naturalHeight || img.height;
+            raw.getContext('2d').drawImage(img, 0, 0);
+            state.rotateDeg = 0;
+            state.flipH = false;
+            state.flipV = false;
+            updateLiveVideoTransform();
+            enterReviewMode(raw, true, null);
+          };
+          img.onerror = function () {
+            toast('Could not decode selected image.');
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      /* --------------------------------------------------------------------
+         Hybrid Upload Transport (postMessage First + doPost Fallback)
+         -------------------------------------------------------------------- */
+
+      function sendViaPostMessageWithAck(dataUrl) {
+        return new Promise(function (resolve) {
+          if (!window.opener || window.opener.closed || !isAllowedTargetOrigin(config.origin)) {
+            resolve(false);
+            return;
+          }
+
+          var settled = false;
+          var timer = null;
+
+          function onAck(event) {
+            if (event.origin !== config.origin) return;
+            var d = event.data;
+            if (d && d.type === 'COIN_PHOTO_ACK' && d.nonce === config.nonce) {
+              if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                window.removeEventListener('message', onAck);
+                resolve(true);
+              }
+            }
+          }
+
+          window.addEventListener('message', onAck);
+          timer = setTimeout(function () {
+            if (!settled) {
+              settled = true;
+              window.removeEventListener('message', onAck);
+              resolve(false);
+            }
+          }, ACK_TIMEOUT_MS);
+
+          try {
+            window.opener.postMessage({
+              type: 'COIN_PHOTO_CAPTURED',
+              nonce: config.nonce,
+              recordId: config.recordId,
+              slot: config.slot,
+              dataUrl: dataUrl
+            }, config.origin);
+          } catch (err) {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              window.removeEventListener('message', onAck);
+              resolve(false);
+            }
+          }
+        });
+      }
+
+      async function sendViaFallbackPost(dataUrl) {
+        if (!config.fallbackUrl || !config.nonce || !config.recordId) {
+          return { ok: false, reason: 'Missing fallbackUrl, nonce, or recordId.' };
+        }
+        var base64 = dataUrl.replace(/^data:image\/[a-zA-Z+.-]+;base64,/, '');
+        try {
+          await fetch(config.fallbackUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'uploadPhoto',
+              nonce: config.nonce,
+              recordId: config.recordId,
+              slot: config.slot,
+              base64: base64
+            })
+          });
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, reason: err && err.message ? err.message : String(err) };
+        }
+      }
+
+      async function handleUsePhoto() {
+        var finalCanvas = renderFinalCanvas();
+        if (!finalCanvas) return;
+
+        els.usePhotoBtn.disabled = true;
+        els.retakeBtn.disabled = true;
+        els.usePhotoBtn.textContent = 'Sending…';
+
+        var dataUrl = finalCanvas.toDataURL('image/jpeg', JPEG_QUALITY);
+
+        // 1. Primary path: postMessage + ACK handshake
+        var acked = await sendViaPostMessageWithAck(dataUrl);
+        if (acked) {
+          state.mode = 'done';
+          stopStream();
+          showStageMessage(
+            'Photo Sent!',
+            'Your ' + config.slot + ' photo was handed off to the main app. You can close this window.',
+            [{ label: 'Close Window', primary: true, onClick: function () { window.close(); } }]
+          );
+          setTimeout(function () { try { window.close(); } catch (e) {} }, 250);
+          return;
+        }
+
+        // 2. Automatic fallback: doPost(e) to deployed Apps Script /exec URL
+        toast('Switching to direct upload fallback…', 3500);
+        var fb = await sendViaFallbackPost(dataUrl);
+        if (fb.ok) {
+          state.mode = 'done';
+          stopStream();
+          showStageMessage(
+            'Photo Uploaded!',
+            'Sent privately via fallback upload. Switch back to the Currency DB tab — it will sync automatically, or tap "Check / Sync Photo".',
+            [{ label: 'Close Tab', primary: true, onClick: function () { window.close(); } }]
+          );
+        } else {
+          els.usePhotoBtn.disabled = false;
+          els.retakeBtn.disabled = false;
+          els.usePhotoBtn.textContent = 'Use Photo';
+          toast('Upload failed: ' + fb.reason, 4500);
+        }
+      }
+
+      /* --------------------------------------------------------------------
+         Event Listeners
+         -------------------------------------------------------------------- */
+
+      els.snapBtn.addEventListener('click', snapFromVideo);
+      els.retakeBtn.addEventListener('click', exitReviewMode);
+      els.usePhotoBtn.addEventListener('click', handleUsePhoto);
+
+      els.galleryBtn.addEventListener('click', function () { els.fileInput.click(); });
+      els.fileInput.addEventListener('change', function (e) {
+        if (e.target.files && e.target.files[0]) loadFromFile(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      els.rotateBtn.addEventListener('click', function () {
+        state.rotateDeg = (state.rotateDeg + 90) % 360;
+        updateLiveVideoTransform();
+        if (state.mode === 'review') refreshReviewCanvas();
+      });
+
+      els.flipHBtn.addEventListener('click', function () {
+        state.flipH = !state.flipH;
+        updateLiveVideoTransform();
+        if (state.mode === 'review') refreshReviewCanvas();
+      });
+
+      els.flipVBtn.addEventListener('click', function () {
+        state.flipV = !state.flipV;
+        updateLiveVideoTransform();
+        if (state.mode === 'review') refreshReviewCanvas();
+      });
+
+      els.resetTransformBtn.addEventListener('click', function () {
+        state.rotateDeg = 0;
+        state.flipH = false;
+        state.flipV = false;
+        updateLiveVideoTransform();
+        if (state.mode === 'review') refreshReviewCanvas();
+      });
+
+      els.cropToggleBtn.addEventListener('click', function () {
+        state.cropToGuide = !state.cropToGuide;
+        updateCropButtonUI();
+        if (state.mode === 'review') refreshReviewCanvas();
+      });
+
+      els.toggleGhostBtn.addEventListener('click', function () {
+        state.ghostEnabled = !state.ghostEnabled;
+        els.ghostImg.classList.toggle('hidden', !state.ghostEnabled);
+        els.toggleGhostBtn.classList.toggle('active', state.ghostEnabled);
+        els.ghostSliderWrap.classList.toggle('hidden', !(state.ghostEnabled && state.mode === 'live'));
+      });
+
+      els.ghostOpacityRange.addEventListener('input', function (e) {
+        els.ghostImg.style.opacity = String(Number(e.target.value) / 100);
+      });
+
+      els.switchCamBtn.addEventListener('click', function () {
+        if (state.videoDevices.length < 2) return;
+        state.activeDeviceIndex = (state.activeDeviceIndex + 1) % state.videoDevices.length;
+        var dev = state.videoDevices[state.activeDeviceIndex];
+        startCamera({ video: { deviceId: { exact: dev.deviceId } }, audio: false });
+      });
+
+      window.addEventListener('beforeunload', stopStream);
+
+      applyInitialUI();
+      startCamera();
+    })();
+  </script>
+</body>
+</html>

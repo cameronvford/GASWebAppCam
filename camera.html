@@ -97,11 +97,35 @@
       flex-shrink: 0;
     }
 
+    .slot-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .slot-switch button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 5px 9px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .slot-switch button.active {
+      background: rgba(78, 168, 222, 0.18);
+      color: var(--accent);
+    }
+
     /* Viewfinder Stage */
     .stage {
       position: relative;
       flex: 1;
-      min-height: 0;
+      min-height: 180px;
       background: #06080b;
       overflow: hidden;
       display: flex;
@@ -146,13 +170,13 @@
     }
 
     .guide-shape.coin {
-      width: min(74vw, 62vh, 420px);
-      height: min(74vw, 62vh, 420px);
+      width: min(68vw, 48vh, 380px);
+      height: min(68vw, 48vh, 380px);
       border-radius: 50%;
     }
 
     .guide-shape.banknote {
-      width: min(88vw, calc(60vh * 2.18), 640px);
+      width: min(86vw, calc(46vh * 2.18), 600px);
       aspect-ratio: 2.18 / 1;
       border-radius: 10px;
     }
@@ -255,6 +279,110 @@
       margin: 0;
       font-size: 13px;
       color: var(--muted);
+    }
+
+    /* Taken Photos Strip (Directly below live camera view) */
+    .taken-strip {
+      flex-shrink: 0;
+      background: #13161c;
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      z-index: 18;
+    }
+
+    .taken-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s;
+    }
+
+    .taken-card.active {
+      border-color: var(--accent);
+      background: rgba(78, 168, 222, 0.08);
+    }
+
+    .taken-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--text);
+    }
+
+    .taken-card-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .taken-card-badge.done {
+      color: var(--success);
+    }
+
+    .taken-card-body {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .taken-thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: 6px;
+      background: #080a0d;
+      border: 1px dashed var(--border);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      color: var(--muted);
+      font-size: 10px;
+      text-align: center;
+      padding: 2px;
+    }
+
+    .taken-thumb.banknote {
+      width: 82px;
+      height: 46px;
+    }
+
+    .taken-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .taken-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .taken-tools .btn-xs {
+      min-height: 26px;
+      padding: 2px 7px;
+      font-size: 11px;
+      border-radius: 6px;
+    }
+
+    .btn-done-ready {
+      background: var(--success);
+      border-color: var(--success);
+      color: #06211e;
     }
 
     /* Bottom Controls */
@@ -372,6 +500,21 @@
       border: 2px solid rgba(8, 18, 26, 0.35);
     }
 
+    .shutter-flash {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 30;
+      transition: opacity 0.14s ease-out;
+    }
+
+    .shutter-flash.active {
+      opacity: 0.72;
+      transition: none;
+    }
+
     .status-toast {
       position: fixed;
       bottom: 132px;
@@ -389,10 +532,75 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     }
 
+    /* Always-on-Top Document Picture-in-Picture Shell */
+    .pip-shell {
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      background: #06080b;
+      color: var(--text);
+      font-family: var(--font);
+      overflow: hidden;
+    }
+
+    .pip-shell .stage {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .pip-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .pip-bar .btn {
+      min-height: 32px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+    }
+
+    .pip-placeholder {
+      flex: 1;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #06080b;
+      color: var(--muted);
+      text-align: center;
+      padding: 20px;
+    }
+
+    .pip-placeholder h2 {
+      margin: 0;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .pip-placeholder p {
+      margin: 0;
+      font-size: 12.5px;
+      max-width: 340px;
+    }
+
     @media (max-width: 520px) {
       .ref-card { width: 78px; }
       .ref-card.banknote { width: 106px; }
       .btn { min-height: 40px; padding: 6px 10px; font-size: 12px; }
+      .taken-strip { padding: 6px 8px; gap: 6px; }
+      .taken-thumb { width: 46px; height: 46px; }
+      .taken-thumb.banknote { width: 64px; height: 36px; }
+      .taken-card-body { gap: 6px; }
     }
   </style>
 </head>
@@ -407,8 +615,14 @@
         <div class="subtitle" id="itemLabel">Align item inside the dashed guide</div>
       </div>
       <div class="topbar-actions">
+        <div class="slot-switch hidden" id="slotSwitch" role="group" aria-label="Select photo side">
+          <button type="button" id="slotObverseBtn" class="active">Obverse</button>
+          <button type="button" id="slotReverseBtn">Reverse</button>
+        </div>
+        <button type="button" class="btn btn-sm hidden" id="pinOnTopBtn" title="Keep live camera floating on top of other windows">Pin on Top</button>
         <button type="button" class="btn btn-sm hidden" id="switchCamBtn" title="Switch camera">Flip Cam</button>
         <button type="button" class="btn btn-sm" id="galleryBtn">Gallery</button>
+        <button type="button" class="btn btn-sm hidden" id="doneCamBtn">Done</button>
         <input type="file" id="fileInput" accept="image/*" class="hidden">
       </div>
     </header>
@@ -443,7 +657,42 @@
         <p id="stageMessageText"></p>
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;" id="stageMessageActions"></div>
       </div>
+
+      <div class="shutter-flash" id="shutterFlash"></div>
     </main>
+
+    <!-- Taken Obverse & Reverse Previews directly below live camera view -->
+    <section class="taken-strip" id="takenStrip" aria-label="Captured photos preview">
+      <div class="taken-card active" id="takenObverseCard" role="button" tabindex="0">
+        <div class="taken-card-head">
+          <span>Obverse <span class="taken-card-badge" id="takenObverseBadge">Ready</span></span>
+          <button type="button" class="btn btn-sm hidden" id="retakeObverseCardBtn" style="min-height:22px;padding:1px 6px;font-size:10.5px;">Retake</button>
+        </div>
+        <div class="taken-card-body">
+          <div class="taken-thumb" id="takenObverseThumb">Not taken</div>
+          <div class="taken-tools hidden" id="takenObverseTools">
+            <button type="button" class="btn btn-xs" id="rotObvCardBtn" title="Rotate Obverse 90° clockwise">&#8635; 90&deg;</button>
+            <button type="button" class="btn btn-xs" id="flipHObvCardBtn" title="Flip Obverse horizontally">&#8596; H</button>
+            <button type="button" class="btn btn-xs" id="flipVObvCardBtn" title="Flip Obverse vertically">&#8597; V</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="taken-card" id="takenReverseCard" role="button" tabindex="0">
+        <div class="taken-card-head">
+          <span>Reverse <span class="taken-card-badge" id="takenReverseBadge">Pending</span></span>
+          <button type="button" class="btn btn-sm hidden" id="retakeReverseCardBtn" style="min-height:22px;padding:1px 6px;font-size:10.5px;">Retake</button>
+        </div>
+        <div class="taken-card-body">
+          <div class="taken-thumb" id="takenReverseThumb">Not taken</div>
+          <div class="taken-tools hidden" id="takenReverseTools">
+            <button type="button" class="btn btn-xs" id="rotRevCardBtn" title="Rotate Reverse 90° clockwise">&#8635; 90&deg;</button>
+            <button type="button" class="btn btn-xs" id="flipHRevCardBtn" title="Flip Reverse horizontally">&#8596; H</button>
+            <button type="button" class="btn btn-xs" id="flipVRevCardBtn" title="Flip Reverse vertically">&#8597; V</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <footer class="controls">
       <!-- Live & Post-Snap Transform + Crop Controls -->
@@ -480,14 +729,25 @@
       var ACK_TIMEOUT_MS = 1200;
 
       var params = new URLSearchParams(window.location.search);
+      var rawMode = (params.get('mode') || '').toLowerCase();
+      var initialSlot = (params.get('slot') || 'obverse').toLowerCase() === 'reverse' ? 'reverse' : 'obverse';
+      var initialNonce = (params.get('nonce') || '').trim();
+      var rawObverseNonce = (params.get('obverseNonce') || '').trim();
+      var rawReverseNonce = (params.get('reverseNonce') || '').trim();
+      var obverseNonce = rawObverseNonce || (initialSlot === 'obverse' ? initialNonce : '');
+      var reverseNonce = rawReverseNonce || (initialSlot === 'reverse' ? initialNonce : '');
       var config = {
-        slot: (params.get('slot') || 'obverse').toLowerCase() === 'reverse' ? 'reverse' : 'obverse',
+        slot: initialSlot,
         recordId: (params.get('recordId') || '').trim(),
-        nonce: (params.get('nonce') || '').trim(),
+        nonce: initialNonce || (initialSlot === 'reverse' ? reverseNonce : obverseNonce),
+        obverseNonce: obverseNonce,
+        reverseNonce: reverseNonce,
+        bothMode: rawMode === 'both' && Boolean(obverseNonce && reverseNonce),
         kind: (params.get('kind') || 'coin').toLowerCase() === 'banknote' ? 'banknote' : 'coin',
         refImg: (params.get('refImg') || '').trim(),
         origin: (params.get('origin') || '').trim(),
         fallbackUrl: (params.get('fallbackUrl') || '').trim(),
+        sessionId: (params.get('sessionId') || '').trim(),
         label: (params.get('label') || '').trim()
       };
 
@@ -497,6 +757,8 @@
         facingMode: 'environment',
         activeDeviceIndex: -1,
         mode: 'live', // 'live' | 'review' | 'done'
+        capturedSlots: { obverse: false, reverse: false },
+        capturedDataUrls: { obverse: '', reverse: '' },
         rotateDeg: 0,
         flipH: false,
         flipV: false,
@@ -504,12 +766,19 @@
         ghostEnabled: false,
         rawCanvas: null,       // Uncropped, untransformed source frame
         rawGuideFrac: null,    // Framing guide bounds mapped onto rawCanvas (0..1)
-        isFromFile: false
+        isFromFile: false,
+        pipWindow: null,
+        pipPlaceholder: null
       };
 
       var els = {
         slotBadge: document.getElementById('slotBadge'),
+        slotSwitch: document.getElementById('slotSwitch'),
+        slotObverseBtn: document.getElementById('slotObverseBtn'),
+        slotReverseBtn: document.getElementById('slotReverseBtn'),
+        doneCamBtn: document.getElementById('doneCamBtn'),
         itemLabel: document.getElementById('itemLabel'),
+        pinOnTopBtn: document.getElementById('pinOnTopBtn'),
         switchCamBtn: document.getElementById('switchCamBtn'),
         galleryBtn: document.getElementById('galleryBtn'),
         fileInput: document.getElementById('fileInput'),
@@ -538,6 +807,24 @@
         snapBtn: document.getElementById('snapBtn'),
         retakeBtn: document.getElementById('retakeBtn'),
         usePhotoBtn: document.getElementById('usePhotoBtn'),
+        takenStrip: document.getElementById('takenStrip'),
+        takenObverseCard: document.getElementById('takenObverseCard'),
+        takenObverseBadge: document.getElementById('takenObverseBadge'),
+        takenObverseThumb: document.getElementById('takenObverseThumb'),
+        takenObverseTools: document.getElementById('takenObverseTools'),
+        retakeObverseCardBtn: document.getElementById('retakeObverseCardBtn'),
+        rotObvCardBtn: document.getElementById('rotObvCardBtn'),
+        flipHObvCardBtn: document.getElementById('flipHObvCardBtn'),
+        flipVObvCardBtn: document.getElementById('flipVObvCardBtn'),
+        takenReverseCard: document.getElementById('takenReverseCard'),
+        takenReverseBadge: document.getElementById('takenReverseBadge'),
+        takenReverseThumb: document.getElementById('takenReverseThumb'),
+        takenReverseTools: document.getElementById('takenReverseTools'),
+        retakeReverseCardBtn: document.getElementById('retakeReverseCardBtn'),
+        rotRevCardBtn: document.getElementById('rotRevCardBtn'),
+        flipHRevCardBtn: document.getElementById('flipHRevCardBtn'),
+        flipVRevCardBtn: document.getElementById('flipVRevCardBtn'),
+        shutterFlash: document.getElementById('shutterFlash'),
         statusToast: document.getElementById('statusToast')
       };
 
@@ -551,6 +838,10 @@
         }, ms || 2800);
       }
 
+      function normOrigin(origin) {
+        return String(origin || '').trim().toLowerCase().replace(/\/+$/, '');
+      }
+
       function isAllowedTargetOrigin(origin) {
         if (!origin) return false;
         if (/^https:\/\/[a-z0-9.-]+\.(googleusercontent\.com|google\.com)$/i.test(origin)) {
@@ -562,8 +853,103 @@
         return false;
       }
 
+      function updateSlotUI() {
+        els.slotBadge.textContent = config.slot.toUpperCase() + (state.capturedSlots[config.slot] ? ' ✓' : '');
+        if (config.bothMode) {
+          els.slotSwitch.classList.remove('hidden');
+          els.doneCamBtn.classList.remove('hidden');
+          els.slotObverseBtn.textContent = 'Obv' + (state.capturedSlots.obverse ? ' ✓' : '');
+          els.slotReverseBtn.textContent = 'Rev' + (state.capturedSlots.reverse ? ' ✓' : '');
+          els.slotObverseBtn.classList.toggle('active', config.slot === 'obverse');
+          els.slotReverseBtn.classList.toggle('active', config.slot === 'reverse');
+          var allDone = state.capturedSlots.obverse && state.capturedSlots.reverse;
+          els.doneCamBtn.classList.toggle('btn-done-ready', allDone);
+        }
+        renderTakenStrip();
+      }
+
+      function renderTakenStrip() {
+        var isNote = config.kind === 'banknote';
+        ['obverse', 'reverse'].forEach(function (slot) {
+          var isObv = slot === 'obverse';
+          var card = isObv ? els.takenObverseCard : els.takenReverseCard;
+          var badge = isObv ? els.takenObverseBadge : els.takenReverseBadge;
+          var thumb = isObv ? els.takenObverseThumb : els.takenReverseThumb;
+          var tools = isObv ? els.takenObverseTools : els.takenReverseTools;
+          var retakeBtn = isObv ? els.retakeObverseCardBtn : els.retakeReverseCardBtn;
+
+          card.classList.toggle('active', config.slot === slot);
+          thumb.classList.toggle('banknote', isNote);
+
+          var url = state.capturedDataUrls[slot];
+          if (url) {
+            thumb.innerHTML = '<img src="' + url + '" alt="' + slot + ' preview">';
+            tools.classList.remove('hidden');
+            retakeBtn.classList.remove('hidden');
+            badge.textContent = '✓ Saved';
+            badge.classList.add('done');
+          } else {
+            thumb.textContent = 'Not taken';
+            tools.classList.add('hidden');
+            retakeBtn.classList.add('hidden');
+            badge.textContent = config.slot === slot ? 'Active' : 'Pending';
+            badge.classList.remove('done');
+          }
+        });
+      }
+
+      function transformTakenCard(slot, rotateDeg, flipH, flipV) {
+        var url = state.capturedDataUrls[slot];
+        if (!url) return;
+        var slotNonce = slot === 'reverse' ? config.reverseNonce : config.obverseNonce;
+        if (!slotNonce && slot === config.slot) slotNonce = config.nonce;
+
+        var img = new Image();
+        img.onload = async function () {
+          var raw = document.createElement('canvas');
+          raw.width = img.naturalWidth || img.width;
+          raw.height = img.naturalHeight || img.height;
+          raw.getContext('2d').drawImage(img, 0, 0);
+
+          var out = computeTransformedCanvas(raw, rotateDeg, flipH, flipV);
+          var nextUrl = out.toDataURL('image/jpeg', JPEG_QUALITY);
+          state.capturedDataUrls[slot] = nextUrl;
+          renderTakenStrip();
+
+          // Immediately sync updated orientation back to the main app
+          var prevSlot = config.slot;
+          var prevNonce = config.nonce;
+          config.slot = slot;
+          config.nonce = slotNonce;
+          var acked = await sendViaPostMessageWithAck(nextUrl);
+          if (!acked) {
+            await sendViaFallbackPost(nextUrl);
+          }
+          config.slot = prevSlot;
+          config.nonce = prevNonce;
+          toast((slot === 'obverse' ? 'Obverse' : 'Reverse') + ' orientation updated.', 2000);
+        };
+        img.onerror = function () {
+          toast('Could not transform image.', 2200);
+        };
+        img.src = url;
+      }
+
+      function selectSlot(nextSlot) {
+        if (!config.bothMode) return;
+        var target = nextSlot === 'reverse' ? 'reverse' : 'obverse';
+        var targetNonce = target === 'reverse' ? config.reverseNonce : config.obverseNonce;
+        if (!targetNonce) return;
+        config.slot = target;
+        config.nonce = targetNonce;
+        updateSlotUI();
+        if (state.mode === 'review') {
+          exitReviewMode();
+        }
+      }
+
       function applyInitialUI() {
-        els.slotBadge.textContent = config.slot.toUpperCase();
+        updateSlotUI();
         if (config.label) {
           els.itemLabel.textContent = config.label;
         } else {
@@ -647,6 +1033,13 @@
 
         els.video.srcObject = state.stream;
         try { await els.video.play(); } catch (e) {}
+
+        // Announce live camera readiness to opener so Snap Obverse / Snap Reverse work with 1 click
+        if (window.opener && !window.opener.closed && isAllowedTargetOrigin(config.origin)) {
+          try {
+            window.opener.postMessage({ type: 'COIN_CAMERA_READY', recordId: config.recordId }, config.origin);
+          } catch (e) {}
+        }
 
         // Enumerate cameras to expose flip button when >1 device exists
         try {
@@ -930,7 +1323,7 @@
           var timer = null;
 
           function onAck(event) {
-            if (event.origin !== config.origin) return;
+            if (normOrigin(event.origin) !== normOrigin(config.origin)) return;
             var d = event.data;
             if (d && d.type === 'COIN_PHOTO_ACK' && d.nonce === config.nonce) {
               if (!settled) {
@@ -975,22 +1368,41 @@
           return { ok: false, reason: 'Missing fallbackUrl, nonce, or recordId.' };
         }
         var base64 = dataUrl.replace(/^data:image\/[a-zA-Z+.-]+;base64,/, '');
+        var bodyStr = JSON.stringify({
+          action: 'uploadPhoto',
+          nonce: config.nonce,
+          recordId: config.recordId,
+          slot: config.slot,
+          base64: base64
+        });
         try {
-          await fetch(config.fallbackUrl, {
+          var resp = await fetch(config.fallbackUrl, {
             method: 'POST',
-            mode: 'no-cors',
+            redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'uploadPhoto',
-              nonce: config.nonce,
-              recordId: config.recordId,
-              slot: config.slot,
-              base64: base64
-            })
+            body: bodyStr
           });
-          return { ok: true };
+          if (!resp.ok) {
+            return { ok: false, reason: 'Server returned HTTP ' + resp.status };
+          }
+          var json = await resp.json();
+          if (json && json.ok) {
+            return { ok: true, fileId: json.fileId, url: json.url };
+          }
+          return { ok: false, reason: (json && json.error) || 'Upload rejected by server.' };
         } catch (err) {
-          return { ok: false, reason: err && err.message ? err.message : String(err) };
+          // Secondary fallback for strict browser/proxy cases that block reading redirected CORS JSON
+          try {
+            await fetch(config.fallbackUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: bodyStr
+            });
+            return { ok: true, opaque: true };
+          } catch (err2) {
+            return { ok: false, reason: err2 && err2.message ? err2.message : String(err2) };
+          }
         }
       }
 
@@ -1005,35 +1417,72 @@
         var dataUrl = finalCanvas.toDataURL('image/jpeg', JPEG_QUALITY);
 
         // 1. Primary path: postMessage + ACK handshake
+        var currentSlot = config.slot;
         var acked = await sendViaPostMessageWithAck(dataUrl);
-        if (acked) {
-          state.mode = 'done';
-          stopStream();
-          showStageMessage(
-            'Photo Sent!',
-            'Your ' + config.slot + ' photo was handed off to the main app. You can close this window.',
-            [{ label: 'Close Window', primary: true, onClick: function () { window.close(); } }]
-          );
-          setTimeout(function () { try { window.close(); } catch (e) {} }, 250);
-          return;
+        var sentOk = acked;
+        var usedFallback = false;
+
+        if (!acked) {
+          // 2. Automatic fallback: doPost(e) to deployed Apps Script /exec URL
+          toast('Switching to direct upload fallback…', 3500);
+          var fb = await sendViaFallbackPost(dataUrl);
+          if (!fb.ok) {
+            els.usePhotoBtn.disabled = false;
+            els.retakeBtn.disabled = false;
+            els.usePhotoBtn.textContent = 'Use Photo';
+            toast('Upload failed: ' + fb.reason, 4500);
+            return;
+          }
+          sentOk = true;
+          usedFallback = true;
         }
 
-        // 2. Automatic fallback: doPost(e) to deployed Apps Script /exec URL
-        toast('Switching to direct upload fallback…', 3500);
-        var fb = await sendViaFallbackPost(dataUrl);
-        if (fb.ok) {
-          state.mode = 'done';
-          stopStream();
-          showStageMessage(
-            'Photo Uploaded!',
-            'Sent privately via fallback upload. Switch back to the Currency DB tab — it will sync automatically, or tap "Check / Sync Photo".',
-            [{ label: 'Close Tab', primary: true, onClick: function () { window.close(); } }]
-          );
-        } else {
+        if (sentOk) {
+          state.capturedSlots[currentSlot] = true;
+          state.capturedDataUrls[currentSlot] = dataUrl;
+          updateSlotUI();
+
           els.usePhotoBtn.disabled = false;
           els.retakeBtn.disabled = false;
           els.usePhotoBtn.textContent = 'Use Photo';
-          toast('Upload failed: ' + fb.reason, 4500);
+
+          // In two-side mode, keep live view + taken-photos strip visible so user can snap the other side
+          // AND inspect/flip/rotate both previews directly below the live camera view before tapping Done.
+          if (config.bothMode) {
+            var otherSlot = currentSlot === 'obverse' ? 'reverse' : 'obverse';
+            var otherNonce = otherSlot === 'reverse' ? config.reverseNonce : config.obverseNonce;
+            if (!state.capturedSlots[otherSlot] && otherNonce) {
+              selectSlot(otherSlot);
+              exitReviewMode();
+              toast(
+                (currentSlot === 'obverse' ? 'Obverse' : 'Reverse') +
+                ' saved below! Ready for ' +
+                (otherSlot === 'obverse' ? 'Obverse' : 'Reverse') + '.',
+                3200
+              );
+              return;
+            }
+            exitReviewMode();
+            toast('Both photos saved below! Flip/rotate if needed or tap Done.', 4000);
+            return;
+          }
+
+          state.mode = 'done';
+          stopStream();
+          if (usedFallback) {
+            showStageMessage(
+              'Photo Uploaded!',
+              'Sent privately via fallback upload. Switch back to the Currency DB tab — it will sync automatically, or tap "Check / Sync Photo".',
+              [{ label: 'Close Tab', primary: true, onClick: function () { window.close(); } }]
+            );
+          } else {
+            showStageMessage(
+              'Photo Sent!',
+              'Your ' + currentSlot + ' photo was handed off to the main app. You can close this window.',
+              [{ label: 'Close Window', primary: true, onClick: function () { window.close(); } }]
+            );
+            setTimeout(function () { try { window.close(); } catch (e) {} }, 250);
+          }
         }
       }
 
@@ -1044,6 +1493,35 @@
       els.snapBtn.addEventListener('click', snapFromVideo);
       els.retakeBtn.addEventListener('click', exitReviewMode);
       els.usePhotoBtn.addEventListener('click', handleUsePhoto);
+      els.slotObverseBtn.addEventListener('click', function () { selectSlot('obverse'); });
+      els.slotReverseBtn.addEventListener('click', function () { selectSlot('reverse'); });
+      els.doneCamBtn.addEventListener('click', function () { stopStream(); window.close(); });
+
+      // Taken-photos strip below live camera view
+      els.takenObverseCard.addEventListener('click', function (e) {
+        if (e.target.closest('button')) return;
+        selectSlot('obverse');
+      });
+      els.takenReverseCard.addEventListener('click', function (e) {
+        if (e.target.closest('button')) return;
+        selectSlot('reverse');
+      });
+      els.retakeObverseCardBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        selectSlot('obverse');
+        exitReviewMode();
+      });
+      els.retakeReverseCardBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        selectSlot('reverse');
+        exitReviewMode();
+      });
+      els.rotObvCardBtn.addEventListener('click', function (e) { e.stopPropagation(); transformTakenCard('obverse', 90, false, false); });
+      els.flipHObvCardBtn.addEventListener('click', function (e) { e.stopPropagation(); transformTakenCard('obverse', 0, true, false); });
+      els.flipVObvCardBtn.addEventListener('click', function (e) { e.stopPropagation(); transformTakenCard('obverse', 0, false, true); });
+      els.rotRevCardBtn.addEventListener('click', function (e) { e.stopPropagation(); transformTakenCard('reverse', 90, false, false); });
+      els.flipHRevCardBtn.addEventListener('click', function (e) { e.stopPropagation(); transformTakenCard('reverse', 0, true, false); });
+      els.flipVRevCardBtn.addEventListener('click', function (e) { e.stopPropagation(); transformTakenCard('reverse', 0, false, true); });
 
       els.galleryBtn.addEventListener('click', function () { els.fileInput.click(); });
       els.fileInput.addEventListener('change', function (e) {
@@ -1101,10 +1579,362 @@
         startCamera({ video: { deviceId: { exact: dev.deviceId } }, audio: false });
       });
 
-      window.addEventListener('beforeunload', stopStream);
+      function triggerShutterFlash() {
+        if (!els.shutterFlash) return;
+        els.shutterFlash.classList.add('active');
+        setTimeout(function () {
+          els.shutterFlash.classList.remove('active');
+        }, 60);
+      }
+
+      function captureLiveFrameDataUrl() {
+        var vw = els.video.videoWidth;
+        var vh = els.video.videoHeight;
+        if (!vw || !vh) return '';
+        var raw = document.createElement('canvas');
+        raw.width = vw;
+        raw.height = vh;
+        raw.getContext('2d').drawImage(els.video, 0, 0, vw, vh);
+
+        var savedRaw = state.rawCanvas;
+        var savedFromFile = state.isFromFile;
+        var savedGuideFrac = state.rawGuideFrac;
+
+        state.rawCanvas = raw;
+        state.isFromFile = false;
+        state.rawGuideFrac = computeVideoGuideRectInSource();
+        var finalCanvas = renderFinalCanvas();
+
+        state.rawCanvas = savedRaw;
+        state.isFromFile = savedFromFile;
+        state.rawGuideFrac = savedGuideFrac;
+
+        return finalCanvas ? finalCanvas.toDataURL('image/jpeg', JPEG_QUALITY) : '';
+      }
+
+      async function executeRemoteSnap(data, replySource, replyOrigin) {
+        var slot = String(data.slot || 'obverse').toLowerCase() === 'reverse' ? 'reverse' : 'obverse';
+        var nonce = String(data.nonce || '').trim();
+
+        // Acknowledge immediately when invoked via postMessage
+        if (replySource && typeof replySource.postMessage === 'function' && replyOrigin) {
+          try {
+            replySource.postMessage({ type: 'COIN_REMOTE_SNAP_ACK', nonce: nonce, slot: slot }, replyOrigin);
+          } catch (err) {}
+        }
+
+        // If the collector switched to a different item, refresh preview strip & reference guide
+        if (data.recordId && data.recordId !== config.recordId) {
+          config.recordId = data.recordId;
+          state.capturedSlots = { obverse: false, reverse: false };
+          state.capturedDataUrls = { obverse: '', reverse: '' };
+          config.obverseNonce = '';
+          config.reverseNonce = '';
+        }
+        if (data.kind === 'banknote' || data.kind === 'coin') {
+          config.kind = data.kind;
+          els.guideShape.classList.remove('coin', 'banknote');
+          els.guideShape.classList.add(config.kind);
+          els.refCard.classList.toggle('banknote', config.kind === 'banknote');
+        }
+        if (data.label !== undefined && data.label !== null) {
+          config.label = String(data.label).trim();
+          els.itemLabel.textContent = config.label || (config.kind === 'banknote'
+            ? 'Align banknote inside the dashed rectangle'
+            : 'Center coin inside the dashed circle');
+        }
+        if (data.refImg) {
+          var safeRef = /^http:\/\//i.test(data.refImg)
+            ? data.refImg.replace(/^http:\/\//i, 'https://')
+            : data.refImg;
+          if (safeRef !== config.refImg) {
+            config.refImg = safeRef;
+            els.refThumb.src = safeRef;
+            els.ghostImg.src = safeRef;
+            els.refCard.classList.remove('hidden');
+          }
+        }
+
+        config.slot = slot;
+        config.nonce = nonce;
+        if (slot === 'reverse') config.reverseNonce = nonce;
+        else config.obverseNonce = nonce;
+        updateSlotUI();
+
+        if (!els.video.videoWidth || !els.video.videoHeight) {
+          if (replySource && typeof replySource.postMessage === 'function' && replyOrigin) {
+            try {
+              replySource.postMessage({
+                type: 'COIN_REMOTE_SNAP_ERROR',
+                slot: slot,
+                message: 'Live camera stream is still starting.'
+              }, replyOrigin);
+            } catch (err) {}
+          }
+          toast('Camera is still starting…', 2200);
+          return;
+        }
+
+        if (state.mode === 'review') {
+          exitReviewMode();
+        }
+
+        var dataUrl = captureLiveFrameDataUrl();
+        if (!dataUrl) {
+          toast('Could not grab live frame.', 2200);
+          return;
+        }
+
+        triggerShutterFlash();
+        state.capturedSlots[slot] = true;
+        state.capturedDataUrls[slot] = dataUrl;
+        updateSlotUI();
+
+        var acked = await sendViaPostMessageWithAck(dataUrl);
+        if (!acked) {
+          var fb = await sendViaFallbackPost(dataUrl);
+          if (!fb.ok) {
+            toast('Upload failed: ' + fb.reason, 4200);
+            return;
+          }
+        }
+        toast((slot === 'obverse' ? 'Obverse' : 'Reverse') + ' snapped from live view!', 2400);
+      }
+
+      function handleRemoteCommand(event) {
+        if (!isAllowedTargetOrigin(event.origin)) return;
+        if (config.origin && normOrigin(event.origin) !== normOrigin(config.origin)) return;
+        var data = event.data;
+        if (!data || data.type !== 'COIN_REMOTE_SNAP') return;
+        executeRemoteSnap(data, event.source, event.origin);
+      }
+
+      /* --------------------------------------------------------------------
+         Always-on-Top Picture-in-Picture (Document PiP + Video PiP fallback)
+         -------------------------------------------------------------------- */
+
+      function hasDocumentPiP() {
+        return typeof window.documentPictureInPicture !== 'undefined' &&
+          typeof window.documentPictureInPicture.requestWindow === 'function';
+      }
+
+      function hasVideoPiP() {
+        return Boolean(document.pictureInPictureEnabled && typeof els.video.requestPictureInPicture === 'function');
+      }
+
+      function updatePinButtonUI(pinned) {
+        if (!els.pinOnTopBtn) return;
+        els.pinOnTopBtn.classList.toggle('active', Boolean(pinned));
+        els.pinOnTopBtn.textContent = pinned ? 'Unpin' : 'Pin on Top';
+      }
+
+      function restoreStageFromDocumentPiP() {
+        var appEl = document.querySelector('.app');
+        if (appEl && els.stage && els.stage.parentNode !== appEl) {
+          appEl.insertBefore(els.stage, els.takenStrip);
+        }
+        if (state.pipPlaceholder && state.pipPlaceholder.parentNode) {
+          state.pipPlaceholder.parentNode.removeChild(state.pipPlaceholder);
+        }
+        state.pipPlaceholder = null;
+        state.pipWindow = null;
+        updatePinButtonUI(false);
+        try { els.video.play(); } catch (e) {}
+      }
+
+      function closeDocumentPiP() {
+        if (state.pipWindow && !state.pipWindow.closed) {
+          try { state.pipWindow.close(); } catch (e) {}
+        }
+        restoreStageFromDocumentPiP();
+      }
+
+      async function togglePinOnTop() {
+        // 1. Document Picture-in-Picture (Chrome/Edge desktop: floats stage + guide + buttons)
+        if (hasDocumentPiP()) {
+          if (state.pipWindow && !state.pipWindow.closed) {
+            closeDocumentPiP();
+            return;
+          }
+          try {
+            var pipWin = await window.documentPictureInPicture.requestWindow({ width: 420, height: 480 });
+            pipWin.document.title = 'Live Camera — Always on Top';
+
+            document.head.querySelectorAll('style').forEach(function (styleEl) {
+              var cloned = pipWin.document.createElement('style');
+              cloned.textContent = styleEl.textContent;
+              pipWin.document.head.appendChild(cloned);
+            });
+
+            var shell = pipWin.document.createElement('div');
+            shell.className = 'pip-shell';
+            pipWin.document.body.innerHTML = '';
+            pipWin.document.body.style.margin = '0';
+            pipWin.document.body.style.padding = '0';
+            pipWin.document.body.style.overflow = 'hidden';
+            pipWin.document.body.appendChild(shell);
+
+            var placeholder = document.createElement('div');
+            placeholder.className = 'pip-placeholder';
+            placeholder.innerHTML =
+              '<h2>Camera is pinned always on top</h2>' +
+              '<p>Switch back to the Currency DB tab to click Snap Obverse / Snap Reverse, or use the controls in the floating window.</p>';
+            var unpinInlineBtn = document.createElement('button');
+            unpinInlineBtn.type = 'button';
+            unpinInlineBtn.className = 'btn btn-primary btn-sm';
+            unpinInlineBtn.textContent = 'Unpin Camera';
+            unpinInlineBtn.addEventListener('click', closeDocumentPiP);
+            placeholder.appendChild(unpinInlineBtn);
+
+            var appEl = document.querySelector('.app');
+            appEl.insertBefore(placeholder, els.takenStrip);
+            shell.appendChild(els.stage);
+
+            var pipBar = pipWin.document.createElement('div');
+            pipBar.className = 'pip-bar';
+
+            var mkBtn = function (label, cls, onClick) {
+              var b = pipWin.document.createElement('button');
+              b.type = 'button';
+              b.className = 'btn ' + (cls || '');
+              b.textContent = label;
+              b.addEventListener('click', onClick);
+              return b;
+            };
+
+            var getReplySource = function () {
+              try {
+                return (window.opener && !window.opener.closed && isAllowedTargetOrigin(config.origin)) ? window.opener : null;
+              } catch (e) {
+                return null;
+              }
+            };
+
+            pipBar.appendChild(mkBtn('Snap Obverse', 'btn-primary', function () {
+              executeRemoteSnap({
+                recordId: config.recordId,
+                slot: 'obverse',
+                nonce: config.obverseNonce || config.nonce,
+                kind: config.kind,
+                refImg: config.refImg,
+                label: config.label
+              }, getReplySource(), getReplySource() ? config.origin : null);
+            }));
+
+            pipBar.appendChild(mkBtn('Snap Reverse', 'btn-primary', function () {
+              executeRemoteSnap({
+                recordId: config.recordId,
+                slot: 'reverse',
+                nonce: config.reverseNonce || config.nonce,
+                kind: config.kind,
+                refImg: config.refImg,
+                label: config.label
+              }, getReplySource(), getReplySource() ? config.origin : null);
+            }));
+
+            pipBar.appendChild(mkBtn('↻ 90°', '', function () {
+              state.rotateDeg = (state.rotateDeg + 90) % 360;
+              updateLiveVideoTransform();
+              if (state.mode === 'review') refreshReviewCanvas();
+            }));
+
+            pipBar.appendChild(mkBtn('Unpin', '', closeDocumentPiP));
+
+            shell.appendChild(pipBar);
+
+            state.pipWindow = pipWin;
+            state.pipPlaceholder = placeholder;
+            updatePinButtonUI(true);
+            try { els.video.play(); } catch (e) {}
+
+            pipWin.addEventListener('pagehide', function () {
+              restoreStageFromDocumentPiP();
+            });
+            return;
+          } catch (err) {
+            toast('Could not open floating camera window: ' + (err && err.message ? err.message : String(err)), 3200);
+            return;
+          }
+        }
+
+        // 2. Fallback: standard Video Picture-in-Picture
+        if (hasVideoPiP()) {
+          try {
+            if (document.pictureInPictureElement === els.video) {
+              await document.exitPictureInPicture();
+            } else {
+              if (!els.video.videoWidth || !els.video.videoHeight) {
+                toast('Wait for the live camera stream to start first.', 2400);
+                return;
+              }
+              await els.video.requestPictureInPicture();
+            }
+          } catch (err) {
+            toast('Picture-in-Picture unavailable: ' + (err && err.message ? err.message : String(err)), 3200);
+          }
+        }
+      }
+
+      if (hasDocumentPiP() || hasVideoPiP()) {
+        els.pinOnTopBtn.classList.remove('hidden');
+        els.pinOnTopBtn.addEventListener('click', togglePinOnTop);
+        els.video.addEventListener('enterpictureinpicture', function () { updatePinButtonUI(true); });
+        els.video.addEventListener('leavepictureinpicture', function () { updatePinButtonUI(false); });
+      }
+
+      var cmdPollTimer = null;
+      var cmdPollInFlight = false;
+      function stopCommandPolling() {
+        if (cmdPollTimer) {
+          clearInterval(cmdPollTimer);
+          cmdPollTimer = null;
+        }
+      }
+
+      function startCommandPolling() {
+        if (!config.sessionId || !config.fallbackUrl) return;
+        stopCommandPolling();
+        var startedAt = Date.now();
+        cmdPollTimer = setInterval(async function () {
+          if (Date.now() - startedAt > 900000) {
+            stopCommandPolling();
+            return;
+          }
+          if (cmdPollInFlight) return;
+          cmdPollInFlight = true;
+          try {
+            var resp = await fetch(config.fallbackUrl, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'pollCommand', sessionId: config.sessionId })
+            });
+            if (resp.ok) {
+              var json = await resp.json();
+              if (json && json.ok && json.hasCommand && json.command) {
+                executeRemoteSnap(json.command, null, null);
+              }
+            }
+          } catch (err) {
+            // Silent retry on next tick
+          } finally {
+            cmdPollInFlight = false;
+          }
+        }, 1500);
+      }
+
+      window.addEventListener('message', handleRemoteCommand);
+      window.addEventListener('beforeunload', function () {
+        stopCommandPolling();
+        if (state.pipWindow && !state.pipWindow.closed) {
+          try { state.pipWindow.close(); } catch (e) {}
+        }
+        stopStream();
+      });
 
       applyInitialUI();
       startCamera();
+      startCommandPolling();
     })();
   </script>
 </body>

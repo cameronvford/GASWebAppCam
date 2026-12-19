@@ -532,67 +532,6 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     }
 
-    /* Always-on-Top Document Picture-in-Picture Shell */
-    .pip-shell {
-      height: 100vh;
-      width: 100vw;
-      display: flex;
-      flex-direction: column;
-      background: #06080b;
-      color: var(--text);
-      font-family: var(--font);
-      overflow: hidden;
-    }
-
-    .pip-shell .stage {
-      flex: 1;
-      min-height: 0;
-    }
-
-    .pip-bar {
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 8px 10px;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-
-    .pip-bar .btn {
-      min-height: 32px;
-      padding: 4px 10px;
-      font-size: 11.5px;
-    }
-
-    .pip-placeholder {
-      flex: 1;
-      min-height: 180px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      background: #06080b;
-      color: var(--muted);
-      text-align: center;
-      padding: 20px;
-    }
-
-    .pip-placeholder h2 {
-      margin: 0;
-      font-size: 15px;
-      color: var(--text);
-    }
-
-    .pip-placeholder p {
-      margin: 0;
-      font-size: 12.5px;
-      max-width: 340px;
-    }
-
     @media (max-width: 520px) {
       .ref-card { width: 78px; }
       .ref-card.banknote { width: 106px; }
@@ -619,10 +558,8 @@
           <button type="button" id="slotObverseBtn" class="active">Obverse</button>
           <button type="button" id="slotReverseBtn">Reverse</button>
         </div>
-        <button type="button" class="btn btn-sm hidden" id="pinOnTopBtn" title="Keep live camera floating on top of other windows">Pin on Top</button>
         <button type="button" class="btn btn-sm hidden" id="switchCamBtn" title="Switch camera">Flip Cam</button>
         <button type="button" class="btn btn-sm" id="galleryBtn">Gallery</button>
-        <button type="button" class="btn btn-sm hidden" id="doneCamBtn">Done</button>
         <input type="file" id="fileInput" accept="image/*" class="hidden">
       </div>
     </header>
@@ -702,6 +639,7 @@
         <button type="button" class="btn" id="flipVBtn" title="Flip vertically">&#8597; Flip V</button>
         <button type="button" class="btn active" id="cropToggleBtn" title="Crop output tightly to framing guide">Crop to Guide</button>
         <button type="button" class="btn hidden" id="resetTransformBtn">Reset</button>
+        <button type="button" class="btn" id="closeCamBtn">Close</button>
       </div>
 
       <!-- Live Capture Actions -->
@@ -766,9 +704,7 @@
         ghostEnabled: false,
         rawCanvas: null,       // Uncropped, untransformed source frame
         rawGuideFrac: null,    // Framing guide bounds mapped onto rawCanvas (0..1)
-        isFromFile: false,
-        pipWindow: null,
-        pipPlaceholder: null
+        isFromFile: false
       };
 
       var els = {
@@ -776,9 +712,8 @@
         slotSwitch: document.getElementById('slotSwitch'),
         slotObverseBtn: document.getElementById('slotObverseBtn'),
         slotReverseBtn: document.getElementById('slotReverseBtn'),
-        doneCamBtn: document.getElementById('doneCamBtn'),
+        closeCamBtn: document.getElementById('closeCamBtn'),
         itemLabel: document.getElementById('itemLabel'),
-        pinOnTopBtn: document.getElementById('pinOnTopBtn'),
         switchCamBtn: document.getElementById('switchCamBtn'),
         galleryBtn: document.getElementById('galleryBtn'),
         fileInput: document.getElementById('fileInput'),
@@ -857,13 +792,12 @@
         els.slotBadge.textContent = config.slot.toUpperCase() + (state.capturedSlots[config.slot] ? ' ✓' : '');
         if (config.bothMode) {
           els.slotSwitch.classList.remove('hidden');
-          els.doneCamBtn.classList.remove('hidden');
           els.slotObverseBtn.textContent = 'Obv' + (state.capturedSlots.obverse ? ' ✓' : '');
           els.slotReverseBtn.textContent = 'Rev' + (state.capturedSlots.reverse ? ' ✓' : '');
           els.slotObverseBtn.classList.toggle('active', config.slot === 'obverse');
           els.slotReverseBtn.classList.toggle('active', config.slot === 'reverse');
           var allDone = state.capturedSlots.obverse && state.capturedSlots.reverse;
-          els.doneCamBtn.classList.toggle('btn-done-ready', allDone);
+          els.closeCamBtn.classList.toggle('btn-done-ready', allDone);
         }
         renderTakenStrip();
       }
@@ -1463,7 +1397,7 @@
               return;
             }
             exitReviewMode();
-            toast('Both photos saved below! Flip/rotate if needed or tap Done.', 4000);
+            toast('Both photos saved below! Flip/rotate if needed or tap Close.', 4000);
             return;
           }
 
@@ -1495,7 +1429,7 @@
       els.usePhotoBtn.addEventListener('click', handleUsePhoto);
       els.slotObverseBtn.addEventListener('click', function () { selectSlot('obverse'); });
       els.slotReverseBtn.addEventListener('click', function () { selectSlot('reverse'); });
-      els.doneCamBtn.addEventListener('click', function () { stopStream(); window.close(); });
+      els.closeCamBtn.addEventListener('click', function () { stopCommandPolling(); stopStream(); window.close(); });
 
       // Taken-photos strip below live camera view
       els.takenObverseCard.addEventListener('click', function (e) {
@@ -1709,179 +1643,6 @@
         executeRemoteSnap(data, event.source, event.origin);
       }
 
-      /* --------------------------------------------------------------------
-         Always-on-Top Picture-in-Picture (Document PiP + Video PiP fallback)
-         -------------------------------------------------------------------- */
-
-      function hasDocumentPiP() {
-        return typeof window.documentPictureInPicture !== 'undefined' &&
-          typeof window.documentPictureInPicture.requestWindow === 'function';
-      }
-
-      function hasVideoPiP() {
-        return Boolean(document.pictureInPictureEnabled && typeof els.video.requestPictureInPicture === 'function');
-      }
-
-      function updatePinButtonUI(pinned) {
-        if (!els.pinOnTopBtn) return;
-        els.pinOnTopBtn.classList.toggle('active', Boolean(pinned));
-        els.pinOnTopBtn.textContent = pinned ? 'Unpin' : 'Pin on Top';
-      }
-
-      function restoreStageFromDocumentPiP() {
-        var appEl = document.querySelector('.app');
-        if (appEl && els.stage && els.stage.parentNode !== appEl) {
-          appEl.insertBefore(els.stage, els.takenStrip);
-        }
-        if (state.pipPlaceholder && state.pipPlaceholder.parentNode) {
-          state.pipPlaceholder.parentNode.removeChild(state.pipPlaceholder);
-        }
-        state.pipPlaceholder = null;
-        state.pipWindow = null;
-        updatePinButtonUI(false);
-        try { els.video.play(); } catch (e) {}
-      }
-
-      function closeDocumentPiP() {
-        if (state.pipWindow && !state.pipWindow.closed) {
-          try { state.pipWindow.close(); } catch (e) {}
-        }
-        restoreStageFromDocumentPiP();
-      }
-
-      async function togglePinOnTop() {
-        // 1. Document Picture-in-Picture (Chrome/Edge desktop: floats stage + guide + buttons)
-        if (hasDocumentPiP()) {
-          if (state.pipWindow && !state.pipWindow.closed) {
-            closeDocumentPiP();
-            return;
-          }
-          try {
-            var pipWin = await window.documentPictureInPicture.requestWindow({ width: 420, height: 480 });
-            pipWin.document.title = 'Live Camera — Always on Top';
-
-            document.head.querySelectorAll('style').forEach(function (styleEl) {
-              var cloned = pipWin.document.createElement('style');
-              cloned.textContent = styleEl.textContent;
-              pipWin.document.head.appendChild(cloned);
-            });
-
-            var shell = pipWin.document.createElement('div');
-            shell.className = 'pip-shell';
-            pipWin.document.body.innerHTML = '';
-            pipWin.document.body.style.margin = '0';
-            pipWin.document.body.style.padding = '0';
-            pipWin.document.body.style.overflow = 'hidden';
-            pipWin.document.body.appendChild(shell);
-
-            var placeholder = document.createElement('div');
-            placeholder.className = 'pip-placeholder';
-            placeholder.innerHTML =
-              '<h2>Camera is pinned always on top</h2>' +
-              '<p>Switch back to the Currency DB tab to click Snap Obverse / Snap Reverse, or use the controls in the floating window.</p>';
-            var unpinInlineBtn = document.createElement('button');
-            unpinInlineBtn.type = 'button';
-            unpinInlineBtn.className = 'btn btn-primary btn-sm';
-            unpinInlineBtn.textContent = 'Unpin Camera';
-            unpinInlineBtn.addEventListener('click', closeDocumentPiP);
-            placeholder.appendChild(unpinInlineBtn);
-
-            var appEl = document.querySelector('.app');
-            appEl.insertBefore(placeholder, els.takenStrip);
-            shell.appendChild(els.stage);
-
-            var pipBar = pipWin.document.createElement('div');
-            pipBar.className = 'pip-bar';
-
-            var mkBtn = function (label, cls, onClick) {
-              var b = pipWin.document.createElement('button');
-              b.type = 'button';
-              b.className = 'btn ' + (cls || '');
-              b.textContent = label;
-              b.addEventListener('click', onClick);
-              return b;
-            };
-
-            var getReplySource = function () {
-              try {
-                return (window.opener && !window.opener.closed && isAllowedTargetOrigin(config.origin)) ? window.opener : null;
-              } catch (e) {
-                return null;
-              }
-            };
-
-            pipBar.appendChild(mkBtn('Snap Obverse', 'btn-primary', function () {
-              executeRemoteSnap({
-                recordId: config.recordId,
-                slot: 'obverse',
-                nonce: config.obverseNonce || config.nonce,
-                kind: config.kind,
-                refImg: config.refImg,
-                label: config.label
-              }, getReplySource(), getReplySource() ? config.origin : null);
-            }));
-
-            pipBar.appendChild(mkBtn('Snap Reverse', 'btn-primary', function () {
-              executeRemoteSnap({
-                recordId: config.recordId,
-                slot: 'reverse',
-                nonce: config.reverseNonce || config.nonce,
-                kind: config.kind,
-                refImg: config.refImg,
-                label: config.label
-              }, getReplySource(), getReplySource() ? config.origin : null);
-            }));
-
-            pipBar.appendChild(mkBtn('↻ 90°', '', function () {
-              state.rotateDeg = (state.rotateDeg + 90) % 360;
-              updateLiveVideoTransform();
-              if (state.mode === 'review') refreshReviewCanvas();
-            }));
-
-            pipBar.appendChild(mkBtn('Unpin', '', closeDocumentPiP));
-
-            shell.appendChild(pipBar);
-
-            state.pipWindow = pipWin;
-            state.pipPlaceholder = placeholder;
-            updatePinButtonUI(true);
-            try { els.video.play(); } catch (e) {}
-
-            pipWin.addEventListener('pagehide', function () {
-              restoreStageFromDocumentPiP();
-            });
-            return;
-          } catch (err) {
-            toast('Could not open floating camera window: ' + (err && err.message ? err.message : String(err)), 3200);
-            return;
-          }
-        }
-
-        // 2. Fallback: standard Video Picture-in-Picture
-        if (hasVideoPiP()) {
-          try {
-            if (document.pictureInPictureElement === els.video) {
-              await document.exitPictureInPicture();
-            } else {
-              if (!els.video.videoWidth || !els.video.videoHeight) {
-                toast('Wait for the live camera stream to start first.', 2400);
-                return;
-              }
-              await els.video.requestPictureInPicture();
-            }
-          } catch (err) {
-            toast('Picture-in-Picture unavailable: ' + (err && err.message ? err.message : String(err)), 3200);
-          }
-        }
-      }
-
-      if (hasDocumentPiP() || hasVideoPiP()) {
-        els.pinOnTopBtn.classList.remove('hidden');
-        els.pinOnTopBtn.addEventListener('click', togglePinOnTop);
-        els.video.addEventListener('enterpictureinpicture', function () { updatePinButtonUI(true); });
-        els.video.addEventListener('leavepictureinpicture', function () { updatePinButtonUI(false); });
-      }
-
       var cmdPollTimer = null;
       var cmdPollInFlight = false;
       function stopCommandPolling() {
@@ -1926,9 +1687,6 @@
       window.addEventListener('message', handleRemoteCommand);
       window.addEventListener('beforeunload', function () {
         stopCommandPolling();
-        if (state.pipWindow && !state.pipWindow.closed) {
-          try { state.pipWindow.close(); } catch (e) {}
-        }
         stopStream();
       });
 
